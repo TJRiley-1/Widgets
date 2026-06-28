@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Widgit Symbol Browser</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #f4f2ee;
+    --surface:  #ffffff;
+    --border:   #e2ddd6;
+    --text:     #1a1714;
+    --muted:    #7a7166;
+    --accent:   #e05a2b;
+    --accent2:  #2b6de0;
+    --tag-bg:   #ede9e3;
+    --tag-text: #5a5249;
+    --hover:    #fdf8f3;
+    --shadow:   0 2px 8px rgba(0,0,0,0.07);
+    --radius:   10px;
+    --sidebar:  260px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .logo span { color: var(--accent); }
+  .search-wrap {
+    flex: 1;
+    position: relative;
+    max-width: 560px;
+  }
+  .search-wrap svg {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  #search {
+    width: 100%;
+    padding: 10px 16px 10px 40px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  #search:focus { border-color: var(--accent); }
+  #search::placeholder { color: var(--muted); }
+  .stats {
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .stats strong { color: var(--text); }
+
+  /* ── Layout ── */
+  .body {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  aside {
+    width: var(--sidebar);
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sidebar-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    padding: 16px 16px 8px;
+  }
+  .cat-list {
+    overflow-y: auto;
+    flex: 1;
+    padding: 0 8px 16px;
+  }
+  .cat-item {
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background 0.15s;
+  }
+  .cat-item:hover { background: var(--hover); }
+  .cat-item.active { background: #fde8df; color: var(--accent); font-weight: 500; }
+  .cat-item .count {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--tag-bg);
+    padding: 1px 6px;
+    border-radius: 20px;
+    flex-shrink: 0;
+  }
+  .cat-item.active .count { background: #fbd0c2; color: var(--accent); }
+
+  /* ── Main grid ── */
+  main {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .toolbar {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .filter-active {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--tag-bg);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+  }
+  .filter-active button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1;
+    padding: 0;
+  }
+  .grid-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 12px;
+  }
+  .sym-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 8px 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+  }
+  .sym-card:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 16px rgba(224,90,43,0.12);
+    transform: translateY(-1px);
+  }
+  .sym-card img {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    display: block;
+  }
+  .sym-name {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+
+  /* Virtual scroll sentinel */
+  #sentinel { height: 40px; }
+
+  /* ── Detail panel ── */
+  .detail-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .detail-overlay.open { display: flex; }
+  .detail-panel {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 28px;
+    max-width: 460px;
+    width: 90%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    display: flex;
+    gap: 24px;
+    position: relative;
+  }
+  .detail-img-wrap {
+    flex-shrink: 0;
+    width: 120px;
+    height: 120px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .detail-img-wrap img {
+    max-width: 100px;
+    max-height: 100px;
+    object-fit: contain;
+  }
+  .detail-info { flex: 1; min-width: 0; }
+  .detail-name {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    text-transform: capitalize;
+  }
+  .detail-cat {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    word-break: break-all;
+  }
+  .detail-tags-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 5px; }
+  .tag {
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .tag:hover { background: #fde8df; color: var(--accent); }
+  .detail-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: none;
+    background: var(--tag-bg);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    transition: background 0.15s;
+  }
+  .detail-close:hover { background: var(--border); }
+  .detail-dl {
+    margin-top: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.15s;
+  }
+  .detail-dl:hover { opacity: 0.88; }
+
+  /* Loading */
+  .loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 16px;
+    color: var(--muted);
+  }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .empty strong { display: block; font-size: 22px; color: var(--text); margin-bottom: 8px; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Widgit <span>Browser</span></div>
+  <div class="search-wrap">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input id="search" type="search" placeholder="Search symbols by name or tag…" autocomplete="off">
+  </div>
+  <div class="stats" id="stats">Loading…</div>
+</header>
+
+<div class="body">
+  <aside>
+    <div class="sidebar-title">Categories</div>
+    <div class="cat-list" id="cat-list"></div>
+  </aside>
+
+  <main>
+    <div class="toolbar" id="toolbar">
+      <span id="result-count">—</span>
+    </div>
+    <div class="grid-container" id="grid-container">
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <span>Loading symbol index…</span>
+      </div>
+      <div class="grid" id="grid" style="display:none"></div>
+      <div id="sentinel"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Detail panel -->
+<div class="detail-overlay" id="overlay">
+  <div class="detail-panel" id="detail-panel">
+    <button class="detail-close" id="detail-close">✕</button>
+    <div class="detail-img-wrap">
+      <img id="detail-img" src="" alt="">
+    </div>
+    <div class="detail-info">
+      <div class="detail-name" id="detail-name"></div>
+      <div class="detail-cat" id="detail-cat"></div>
+      <div class="detail-tags-title">Tags</div>
+      <div class="tag-cloud" id="detail-tags"></div>
+      <a class="detail-dl" id="detail-dl" download>
+        ↓ Download image
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+let ALL_SYMBOLS = [];
+let filtered    = [];
+let categories  = {};
+let activeCategory = null;
+let searchQuery    = '';
+const PAGE_SIZE = 120;
+let rendered    = 0;
+let isLoading   = false;
+
+// ── Load index ──
+fetch('index.json')
+  .then(r => r.json())
+  .then(data => {
+    ALL_SYMBOLS = Object.values(data).map((s, i) => ({ ...s, _id: i }));
+    buildCategories();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('grid').style.display = '';
+    document.getElementById('stats').innerHTML =
+      `<strong>${ALL_SYMBOLS.length.toLocaleString()}</strong> symbols`;
+    applyFilters();
+  })
+  .catch(e => {
+    document.getElementById('loading').innerHTML =
+      '<div class="empty"><strong>Could not load index.json</strong>' +
+      'Make sure this file is in the same folder.</div>';
+  });
+
+// ── Categories ──
+function buildCategories() {
+  categories = {};
+  ALL_SYMBOLS.forEach(s => {
+    const cat = s.category || 'General';
+    categories[cat] = (categories[cat] || 0) + 1;
+  });
+
+  const sorted = Object.entries(categories).sort((a, b) => b[1] - a[1]);
+  const list = document.getElementById('cat-list');
+
+  // "All" item
+  const all = document.createElement('div');
+  all.className = 'cat-item active';
+  all.dataset.cat = '';
+  all.innerHTML = `<span>All Symbols</span><span class="count">${ALL_SYMBOLS.length}</span>`;
+  all.onclick = () => setCategory(null, all);
+  list.appendChild(all);
+
+  sorted.forEach(([cat, count]) => {
+    const el = document.createElement('div');
+    el.className = 'cat-item';
+    el.dataset.cat = cat;
+    const label = cat.split(' / ').pop() || cat;
+    el.innerHTML = `<span title="${cat}">${label}</span><span class="count">${count}</span>`;
+    el.onclick = () => setCategory(cat, el);
+    list.appendChild(el);
+  });
+}
+
+function setCategory(cat, el) {
+  activeCategory = cat;
+  document.querySelectorAll('.cat-item').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+  applyFilters();
+}
+
+// ── Search ──
+document.getElementById('search').addEventListener('input', e => {
+  searchQuery = e.target.value.trim().toLowerCase();
+  applyFilters();
+});
+
+// ── Filter & render ──
+function applyFilters() {
+  const q = searchQuery;
+  filtered = ALL_SYMBOLS.filter(s => {
+    if (activeCategory && s.category !== activeCategory) return false;
+    if (!q) return true;
+    if (s.name.toLowerCase().includes(q)) return true;
+    if ((s.tags || []).some(t => t.includes(q))) return true;
+    if (s.category && s.category.toLowerCase().includes(q)) return true;
+    return false;
+  });
+
+  document.getElementById('result-count').textContent =
+    `${filtered.length.toLocaleString()} symbol${filtered.length !== 1 ? 's' : ''}` +
+    (activeCategory ? ` in "${activeCategory.split(' / ').pop()}"` : '') +
+    (q ? ` matching "${q}"` : '');
+
+  rendered = 0;
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">' +
+      '<strong>No symbols found</strong>Try a different search term.</div>';
+    return;
+  }
+  renderChunk();
+}
+
+function renderChunk() {
+  if (isLoading) return;
+  const end = Math.min(rendered + PAGE_SIZE, filtered.length);
+  const frag = document.createDocumentFragment();
+  for (let i = rendered; i < end; i++) {
+    frag.appendChild(makeCard(filtered[i]));
+  }
+  document.getElementById('grid').appendChild(frag);
+  rendered = end;
+}
+
+function makeCard(sym) {
+  const card = document.createElement('div');
+  card.className = 'sym-card';
+  card.innerHTML = `
+    <img loading="lazy" src="${sym.local_path}" alt="${sym.name}" onerror="this.style.opacity=0.2">
+    <div class="sym-name">${sym.name}</div>
+  `;
+  card.onclick = () => openDetail(sym);
+  return card;
+}
+
+// ── Infinite scroll ──
+const observer = new IntersectionObserver(entries => {
+  if (entries[0].isIntersecting && rendered < filtered.length) {
+    renderChunk();
+  }
+}, { rootMargin: '200px' });
+observer.observe(document.getElementById('sentinel'));
+
+// ── Detail panel ──
+function openDetail(sym) {
+  document.getElementById('detail-img').src  = sym.local_path;
+  document.getElementById('detail-img').alt  = sym.name;
+  document.getElementById('detail-name').textContent = sym.name;
+  document.getElementById('detail-cat').textContent  = sym.category || '';
+  const dl = document.getElementById('detail-dl');
+  dl.href     = sym.local_path;
+  dl.download = sym.name + '.png';
+
+  const tags = document.getElementById('detail-tags');
+  tags.innerHTML = '';
+  (sym.tags || []).forEach(t => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.textContent = t;
+    span.onclick = () => {
+      document.getElementById('search').value = t;
+      searchQuery = t;
+      closeDetail();
+      applyFilters();
+    };
+    tags.appendChild(span);
+  });
+
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeDetail() {
+  document.getElementById('overlay').classList.remove('open');
+}
+
+document.getElementById('detail-close').onclick = closeDetail;
+document.getElementById('overlay').onclick = e => {
+  if (e.target === document.getElementById('overlay')) closeDetail();
+};
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDetail();
+});
+</script>
+</body>
+</html>

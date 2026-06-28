@@ -1,0 +1,13 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Large generated assets — images are local only
+widgit_symbols/images/
+
+# Scratch / debug files
+widgit_page_source.html
